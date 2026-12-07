@@ -1,0 +1,10 @@
+{
+  "name": "banana-chat-mcp-local",
+  "private": true,
+  "description": "Banana Chat's local MCP server: one more end-to-end encrypted device of the member, on their Mac.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}

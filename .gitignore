@@ -1,0 +1,15 @@
+# The chat's addresses come from a settings file each member receives privately: never
+# commit one (install-settings copies it into the state folder, outside this repo).
+settings.json
+*.settings.json
+*-settings.json
+# Keys, sealed secrets and the encrypted state live in the state folder; never here.
+state.enc
+secrets/
+*.dpapi
+.env
+.env.*
+node_modules/
+npm-debug.log*
+.DS_Store
+Thumbs.db
