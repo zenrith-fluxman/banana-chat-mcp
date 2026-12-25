@@ -13,11 +13,18 @@
 // most recently used first, as both sides may start one at once). A message is sealed
 // separately for every recipient device; the envelope carries one entry per device.
 //
-// Kinds of payload (inside the encryption): "text", "photo", "voice" (chat messages),
-// "transcript" (a voice message's automatic transcript, sealed by its sender's device) and
+// Kinds of payload (inside the encryption): "text", "photo", "voice" (chat messages; a file
+// of any other type is an `attachment` on a "text" one, e2e-files.js),
+// "transcript" (a voice message's automatic transcript, sealed by its sender's device: a
+// call's recording, or a sender's app from before the server sealed it) and
 // "draft" (an AI draft for the member's own typing box: sealed only to the member's own
-// devices, never shown as a chat message, accepted only from a device of the same member).
+// devices, never shown as a chat message, accepted only from a device of the same member)
+// and "rename" (a thread's new name, sealed by any member's device for every device of the
+// thread's members: { rename_id, name }, an empty name puts the default name back) and
+// "topic_name" (the name of a topic, a chat's threads grouped under it: sealed like a
+// rename for every device of the chat's members: { chat_id, topic_id, rename_id, name }).
 
+import { filesOfDraft } from "./e2e-files.js";
 import * as ratchet from "./e2e-ratchet.js";
 
 export const SESSIONS_KEPT_PER_DEVICE = 5;
@@ -27,6 +34,10 @@ export const PAYLOAD_VERSION = 1;
 export const MESSAGE_KINDS = ["text", "photo", "voice"];
 export const DRAFT_KIND = "draft";
 export const MAX_DRAFT_LENGTH = 2000;
+export const RENAME_KIND = "rename";
+export const MAX_THREAD_NAME_LENGTH = 60;
+export const TOPIC_NAME_KIND = "topic_name";
+export const MAX_TOPIC_NAME_LENGTH = 40;
 
 
 // ---------- opening ----------
@@ -157,8 +168,56 @@ export async function openTranscript({ store, identity, messageId, conversationI
 }
 
 
-// An AI draft for this member's typing box: { draft_id, text }. Throws unless it is a
-// draft, for this draft id, sealed by another device of this same member.
+// A voice message's transcript as the SERVER sealed it for every device of the members
+// (a message's `transcript_sealed`, or a "voice_transcript_sealed" frame;
+// lambdas/transcript_sealing.py, seal_for_devices): { text, language, provider, auto }.
+//
+//   { v: 1, epk, nonce, ct, to: { "<device id>": { nonce, key } } }
+//
+// The text is encrypted once under a random key, and that key once per device, to its
+// identity key. No session is involved: it opens the same way every time. Throws unless it
+// was sealed for this very message, in this conversation, for this device: all three are in
+// what is authenticated. Who sealed it is not proven by the keys (a device's key is
+// public); an app takes one only from the server, in these two places, and no action of
+// another member's app can put one there.
+const SHARED_TRANSCRIPT_VERSION = 1;
+const SHARED_TRANSCRIPT_LABEL = "BananaChat shared transcript v1";
+
+export async function openSharedTranscript({ identity, messageId, conversationId, sealed }) {
+  if (!identity) throw new ratchet.EnvelopeError("this device has no keys");
+  if (sealed?.v !== SHARED_TRANSCRIPT_VERSION) throw new ratchet.EnvelopeError("unknown shared transcript version");
+
+  const entry = sealed.to?.[identity.deviceId];
+
+  if (!entry) throw new ratchet.EnvelopeError("not encrypted for this device");
+
+  const encoder = new TextEncoder();
+  const ephemeralKey = ratchet.fromBase64Url(sealed.epk);
+  const names = [SHARED_TRANSCRIPT_LABEL, conversationId || "main", messageId].map((name) => encoder.encode(name));
+  const wrappingKey = await ratchet.hkdf(await ratchet.dh(identity.privateKey, ephemeralKey), encoder.encode(messageId), SHARED_TRANSCRIPT_LABEL, 32);
+  const contentKey = await openAesGcm(wrappingKey, entry.nonce, entry.key, [...names, encoder.encode(identity.deviceId), identity.publicKey, ephemeralKey]);
+  const content = JSON.parse(new TextDecoder().decode(await openAesGcm(contentKey, sealed.nonce, sealed.ct, names)));
+
+  return { text: String(content.text || ""), language: content.language || "", provider: content.provider || "google", auto: Boolean(content.auto) };
+}
+
+
+async function openAesGcm(rawKey, nonce, ciphertext, authenticated) {
+  const { subtle } = globalThis.crypto;
+  const key = await subtle.importKey("raw", rawKey, "AES-GCM", false, ["decrypt"]);
+  const additionalData = ratchet.concat(...authenticated.map(ratchet.lengthPrefixed));
+
+  try {
+    return new Uint8Array(await subtle.decrypt({ name: "AES-GCM", iv: ratchet.fromBase64Url(nonce), additionalData }, key, ratchet.fromBase64Url(ciphertext)));
+  } catch {
+    throw new Error("the shared transcript failed its integrity check");
+  }
+}
+
+
+// An AI draft for this member's typing box: { draft_id, text, reply_to, files }. Throws unless it is a
+// draft, for this draft id, sealed by another device of this same member. `files`: already
+// encrypted and uploaded by that device, waiting for the member to press send (e2e-files.js).
 export async function openDraft({ store, identity, draft, conversationId, deviceById, ownEmail }) {
   const sender = await deviceById(draft?.e2e?.from_device);
 
@@ -176,7 +235,87 @@ export async function openDraft({ store, identity, draft, conversationId, device
 
   if (payload?.kind !== DRAFT_KIND || payload.draft_id !== draft.draft_id) throw new ratchet.EnvelopeError("not this draft");
 
-  return { draft_id: draft.draft_id, text: String(payload.text || "").slice(0, MAX_DRAFT_LENGTH) };
+  return { draft_id: draft.draft_id, text: String(payload.text || "").slice(0, MAX_DRAFT_LENGTH), reply_to: draftReplyOf(payload.reply_to), files: filesOfDraft(payload.files) };
+}
+
+
+// The message a draft answers ({ id, sender_name, sender_email, preview }: the box opens
+// in reply mode, as if the member had tapped Reply on it), or null for a draft that
+// answers none. Only strings of a bounded length are kept.
+const MAX_DRAFT_REPLY_PREVIEW_LENGTH = 140;
+
+function draftReplyOf(reply) {
+  if (!reply || typeof reply.id !== "string" || !reply.id || reply.id.length > 128) return null;
+
+  return {
+    id: reply.id,
+    sender_name: String(reply.sender_name || "").slice(0, 100),
+    sender_email: String(reply.sender_email || "").slice(0, 320),
+    preview: String(reply.preview || "").slice(0, MAX_DRAFT_REPLY_PREVIEW_LENGTH),
+  };
+}
+
+
+// A thread's rename as the server keeps it ({ id, by_email, by_name, at, e2e }), opened:
+// the same with `name` (at most MAX_THREAD_NAME_LENGTH characters, "" = the default name)
+// in place of the envelope. Throws unless it is a rename, for this rename id; the
+// associated data already binds it to this thread (conversationId). A rename of a thread
+// without encryption carries its `name` as it is.
+export async function openRename({ store, identity, rename, conversationId, deviceById }) {
+  const { e2e, ...kept } = rename || {};
+
+  if (!e2e) return { ...kept, name: threadName(kept.name) };
+
+  const payload = await openEnvelope({
+    store,
+    identity,
+    envelope: e2e,
+    conversationId,
+    id: `rename:${kept.id}`,
+    ownCopyId: `rename:${kept.id}`,
+    deviceById,
+  });
+
+  if (payload?.kind !== RENAME_KIND || payload.rename_id !== kept.id) throw new ratchet.EnvelopeError("not this rename");
+
+  return { ...kept, name: threadName(payload.name) };
+}
+
+
+// A topic's name as the server keeps it ({ id, by_email, by_name, at, e2e }: the latest of
+// the topic's renames), opened: the same with `name` in place of the envelope. Throws
+// unless it is a topic's name, for this chat, this topic and this rename id (the chat is
+// named inside the payload too, as a name already opened is read from this device's copy,
+// past the associated data that bound it to the chat). In a chat without encryption it
+// carries its `name` as it is.
+export async function openTopicName({ store, identity, rename, topicId, conversationId, deviceById }) {
+  const { e2e, ...kept } = rename || {};
+
+  if (!e2e) return { ...kept, name: topicName(kept.name) };
+
+  const payload = await openEnvelope({
+    store,
+    identity,
+    envelope: e2e,
+    conversationId,
+    id: `topic-name:${kept.id}`,
+    ownCopyId: `topic-name:${kept.id}`,
+    deviceById,
+  });
+
+  if (payload?.kind !== TOPIC_NAME_KIND || payload.chat_id !== conversationId || payload.topic_id !== topicId || payload.rename_id !== kept.id) throw new ratchet.EnvelopeError("not this topic's name");
+
+  return { ...kept, name: topicName(payload.name) };
+}
+
+
+export function topicName(name) {
+  return String(name || "").trim().slice(0, MAX_TOPIC_NAME_LENGTH);
+}
+
+
+export function threadName(name) {
+  return String(name || "").trim().slice(0, MAX_THREAD_NAME_LENGTH);
 }
 
 

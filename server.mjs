@@ -2,14 +2,14 @@
 // Banana Chat's local MCP server (stdio), registered in ~/.claude.json as
 // "banana-chat-local". Claude Code starts it; it connects this Mac's encrypted device in
 // the background when someone has signed in here, and answers list_conversations,
-// read_messages and draft_message. See README.md in this folder.
+// read_messages, draft_message and the other tools. See README.md in this folder.
 
 import { createLocalDevice } from "./lib/app.mjs";
 import { serveStdio } from "./lib/mcp-stdio.mjs";
 import { TOOLS, createToolHandler } from "./lib/tools.mjs";
 
 const local = await createLocalDevice();
-const callTool = createToolHandler({ device: local.device, auth: local.auth, missingSettings: local.missing });
+const callTool = createToolHandler({ device: local.device, auth: local.auth, missingSettings: local.missing, stateFolder: local.settings.home });
 
 serveStdio({
   tools: TOOLS,

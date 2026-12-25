@@ -17,6 +17,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { createLocalDevice } from "./lib/app.mjs";
+import { APP_NAME } from "./lib/app-name.mjs";
 import { COMPUTER, installSettings, notConfiguredMessage, readSettings } from "./lib/settings.mjs";
 
 const [command, argument] = process.argv.slice(2);
@@ -44,7 +45,7 @@ if (local.missing.length) {
 }
 
 if (command === "sign-in") {
-  console.log("Opening the Banana Chat sign-in page in your browser: sign in with the emailed code…");
+  console.log(`Opening the ${APP_NAME} sign-in page in your browser: sign in with the emailed code…`);
 
   const email = await local.auth.signIn();
 
@@ -71,7 +72,7 @@ if (command === "reset") {
   for (const account of ["identity", "state-key", "refresh-token"]) await local.secrets.remove(account);
 
   await rm(join(local.settings.home, "state.enc"), { force: true });
-  console.log(`Forgot this ${COMPUTER}'s Banana Chat device. The next sign-in makes a new one (the others will see "added a new device").`);
+  console.log(`Forgot this ${COMPUTER}'s ${APP_NAME} device. The next sign-in makes a new one (the others will see "added a new device").`);
   process.exit(0);
 }
 

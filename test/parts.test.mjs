@@ -103,7 +103,7 @@ test("a lock held by a live process makes the other wait, then give up", async (
 });
 
 
-test("stdio: initialize, tools/list with the remote MCP's tool names, tools/call, notifications", async () => {
+test("stdio: initialize, tools/list with the remote MCP's tool names (plus rename_thread, the list pins, the topic tools and the message pins), tools/call, notifications", async () => {
   const input = new PassThrough();
   const output = new PassThrough();
   const answers = [];
@@ -120,7 +120,7 @@ test("stdio: initialize, tools/list with the remote MCP's tool names, tools/call
   assert.equal(answers.length, 3);
   assert.equal(answers[0].result.protocolVersion, "2025-06-18");
   assert.equal(answers[0].result.serverInfo.name, "banana-chat-local");
-  assert.deepEqual(answers[1].result.tools.map((tool) => tool.name), ["list_conversations", "draft_message", "send_message", "read_messages"]);
+  assert.deepEqual(answers[1].result.tools.map((tool) => tool.name), ["list_conversations", "draft_message", "draft_files", "send_message", "read_messages", "rename_thread", "pin_conversation", "unpin_conversation", "create_topic", "move_thread_to_topic", "remove_thread_from_topic", "pin_message", "unpin_message"]);
   assert.equal(answers[2].result.content[0].text, "called read_messages");
   assert.equal((await answerFor({ id: 9, method: "nope" }, { tools: TOOLS, callTool: () => {} })).error.code, -32601);
 });

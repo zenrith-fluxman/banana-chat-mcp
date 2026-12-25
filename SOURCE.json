@@ -1,15 +1,23 @@
 {
   "built_from": "family-chat (private), mcp-local/ and the shared crypto in web/",
-  "commit": "cccac5ca29fe296e9ffd262a169dd47ac9a0dc2f",
+  "commit": "0ecaede5f952bd052ace1284393283b5b74b4487",
   "uncommitted_changes": false,
   "shared_crypto": {
     "web/e2e-core.js": {
       "copied_to": "shared/e2e-core.js",
-      "sha256": "585a43ede23a000ab9073c69d19824da99c9156ec69a9f05f4e04b95e9eb193a"
+      "sha256": "8d3b229870989465b65458e536200bc0da0a9958c2abaa8e056d04a675828cca"
+    },
+    "web/e2e-files.js": {
+      "copied_to": "shared/e2e-files.js",
+      "sha256": "596a77da585822295855c8138564cc6040e16a419331269a8bc9711905280156"
     },
     "web/e2e-ratchet.js": {
       "copied_to": "shared/e2e-ratchet.js",
-      "sha256": "b9a9b9d7cdeae42fb01a8c3178dd3023f9ac7501fd75bfc33e8293ff23e1b02f"
+      "sha256": "13755da19a09fd14ab1f79609e27b16b610d155be0649a38e01ccfd1086d711e"
+    },
+    "web/file-names.js": {
+      "copied_to": "shared/file-names.js",
+      "sha256": "845e02be6e2caf78881d7995b849779f089b62a002ac42ede2710bc410690cd9"
     },
     "web/third-party/ml-kem.js": {
       "copied_to": "shared/ml-kem.js",

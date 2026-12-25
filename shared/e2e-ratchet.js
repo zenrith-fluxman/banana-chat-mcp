@@ -425,7 +425,7 @@ export function concat(...parts) {
 }
 
 
-function lengthPrefixed(bytes) {
+export function lengthPrefixed(bytes) {
   return concat(uint32(bytes.length), bytes);
 }
 
