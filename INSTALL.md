@@ -1,8 +1,9 @@
 # Install Banana Chat for Claude Code (Windows)
 
 About 5 minutes. When you're done, Claude Code on this PC can read your Banana Chat
-messages and put drafts in your typing box. It **cannot send** anything: you always send
-the drafts yourself, from the app.
+messages, put drafts in your typing box, and save a file someone sent you to your Downloads
+folder when you ask for it. It **cannot send** anything: you always send the drafts
+yourself, from the app.
 
 > **Claude Code can do this for you.** Open Claude Code and say:
 > *"Follow INSTALL.md in https://github.com/zenrith-fluxman/banana-chat-mcp to install it on this PC."*

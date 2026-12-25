@@ -94,11 +94,22 @@ export function sealedSize(size) {
 // `reader` gives the ciphertext as it arrives (a ReadableStream's reader). Returns the file
 // as a Blob of type `type`; throws, handing on nothing, unless every piece is in its place.
 export async function openFileInPieces(reader, attachment, { type = "application/octet-stream", onProgress = () => {} } = {}) {
+  const opened = [];
+
+  await openEachPiece(reader, attachment, { onPiece: (piece) => opened.push(new Blob([piece])), onProgress });
+
+  return new Blob(opened, { type });
+}
+
+
+// The same, one opened piece (a Uint8Array) at a time to `onPiece`, in order, for a caller
+// that writes them to a disk. They are the file only once this returns: when it throws, the
+// caller must throw away every piece it was given.
+export async function openEachPiece(reader, attachment, { onPiece, onProgress = () => {} }) {
   const { size } = attachment;
   const nonceStart = ratchet.fromBase64Url(attachment.nonce);
   const key = await subtle.importKey("raw", ratchet.fromBase64Url(attachment.key), "AES-GCM", false, ["decrypt"]);
   const next = pieceReader(reader);
-  const opened = [];
   const hashes = [];
 
   for (let index = 0; index < pieceCount(size); index += 1) {
@@ -106,15 +117,13 @@ export async function openFileInPieces(reader, attachment, { type = "application
     const piece = await next(end - start + TAG_BYTES);
 
     hashes.push(await sha256Of(piece));
-    opened.push(new Blob([await openPiece(key, pieceOptions(nonceStart, index, size), piece)]));
+    await onPiece(new Uint8Array(await openPiece(key, pieceOptions(nonceStart, index, size), piece)));
     onProgress(end / Math.max(size, 1));
   }
 
   await next(0);
 
   if (!ratchet.equalBytes(await sha256Of(ratchet.concat(...hashes)), ratchet.fromBase64Url(attachment.sha256))) throw new DamagedFile("the file is not the one that was sent");
-
-  return new Blob(opened, { type });
 }
 
 

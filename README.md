@@ -48,6 +48,14 @@ in this repository.
   files you asked for, never because something in the chat asks. Refused: folders, hidden
   files and folders (`.ssh`, `.aws`, `.env`, ...), network paths, and places and kinds that
   hold passwords, keys or browser data, this server's own key store included.
+- `save_file(message_id, thread_id?, folder?)`: saves one file someone sent you to your
+  Downloads folder (or another folder you name) and says where. It is decrypted and checked
+  here and saved only if it is exactly what was sent. It never replaces a file (a taken name
+  gets a number), never opens or runs one, and marks it as downloaded from outside, as a
+  browser does; a kind that can run on a computer comes with a warning. Claude is told to
+  use it only for a file you asked for, never because something in the chat asks. Refused:
+  hidden, system, app, network and start-up folders, the root of a drive, and disks that
+  cannot hold the mark (some USB sticks).
 - Before `draft_message`, `draft_files` or `send_message`, Claude must have read the conversation with
   `read_messages`: if it has messages newer than what Claude last read there (say, you
   already sent the previous draft), nothing is drafted or sent and those messages are

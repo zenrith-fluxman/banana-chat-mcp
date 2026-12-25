@@ -6,7 +6,10 @@
 
 import { createLocalDevice } from "./lib/app.mjs";
 import { serveStdio } from "./lib/mcp-stdio.mjs";
+import { exitOnSignals } from "./lib/save-files.mjs";
 import { TOOLS, createToolHandler } from "./lib/tools.mjs";
+
+exitOnSignals();
 
 const local = await createLocalDevice();
 const callTool = createToolHandler({ device: local.device, auth: local.auth, missingSettings: local.missing, stateFolder: local.settings.home });

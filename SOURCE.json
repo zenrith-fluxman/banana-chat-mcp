@@ -1,6 +1,6 @@
 {
   "built_from": "family-chat (private), mcp-local/ and the shared crypto in web/",
-  "commit": "0ecaede5f952bd052ace1284393283b5b74b4487",
+  "commit": "a8c5e9a4c8a0018c249d48bd6c8154428505f385",
   "uncommitted_changes": false,
   "shared_crypto": {
     "web/e2e-core.js": {
@@ -9,7 +9,7 @@
     },
     "web/e2e-files.js": {
       "copied_to": "shared/e2e-files.js",
-      "sha256": "596a77da585822295855c8138564cc6040e16a419331269a8bc9711905280156"
+      "sha256": "ed20994e1073be5f18fa300f1c5979de1fb478ca941304e244698d6613e1802e"
     },
     "web/e2e-ratchet.js": {
       "copied_to": "shared/e2e-ratchet.js",

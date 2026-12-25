@@ -198,8 +198,8 @@ test("read_messages shows a file by its name and size, a hostile name staying on
   const lines = (await text("read_messages", {})).split("\n");
 
   assert.equal(lines.length, 2);
-  assert.match(lines[0], /"Uri" \(member\): \[file "report\.pdf", 3\.2 MB\] "for you"$/);
-  assert.match(lines[1], /"Uri" \(member\): \[file "x_\][^\n]*\.txt", 3\.2 MB\]$/);
+  assert.match(lines[0], /"Uri" \(member\): \[file "report\.pdf", 3\.2 MB\] "for you"  \[save_file can save it\]$/);
+  assert.match(lines[1], /"Uri" \(member\): \[file "x_\][^\n]*\.txt", 3\.2 MB\]  \[save_file can save it\]$/);
   assert.ok(!lines[1].includes("\u202E"));
   assert.match(await text("list_conversations", {}), /Last message .*\[file /);
 });

@@ -120,7 +120,7 @@ test("stdio: initialize, tools/list with the remote MCP's tool names (plus renam
   assert.equal(answers.length, 3);
   assert.equal(answers[0].result.protocolVersion, "2025-06-18");
   assert.equal(answers[0].result.serverInfo.name, "banana-chat-local");
-  assert.deepEqual(answers[1].result.tools.map((tool) => tool.name), ["list_conversations", "draft_message", "draft_files", "send_message", "read_messages", "rename_thread", "pin_conversation", "unpin_conversation", "create_topic", "move_thread_to_topic", "remove_thread_from_topic", "pin_message", "unpin_message"]);
+  assert.deepEqual(answers[1].result.tools.map((tool) => tool.name), ["list_conversations", "draft_message", "draft_files", "save_file", "send_message", "read_messages", "rename_thread", "pin_conversation", "unpin_conversation", "create_topic", "move_thread_to_topic", "remove_thread_from_topic", "pin_message", "unpin_message"]);
   assert.equal(answers[2].result.content[0].text, "called read_messages");
   assert.equal((await answerFor({ id: 9, method: "nope" }, { tools: TOOLS, callTool: () => {} })).error.code, -32601);
 });
